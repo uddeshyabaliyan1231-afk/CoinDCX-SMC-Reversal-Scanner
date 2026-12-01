@@ -5,83 +5,192 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CoinDCX SMC Reversal Scanner</title>
+
 <style>
 :root {
-  --bg:#080d18; --panel:#111a2b; --panel2:#0c1423;
-  --border:#243149; --text:#e8eef9; --muted:#91a0b8;
-  --green:#20d69a; --red:#ff5c75; --blue:#65a9ff; --yellow:#f6c85f;
+  --bg:#080d18;
+  --panel:#111a2b;
+  --panel2:#0c1423;
+  --border:#26334a;
+  --text:#e8eef9;
+  --muted:#91a0b8;
+  --green:#20d69a;
+  --red:#ff5c75;
+  --blue:#65a9ff;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
-header{padding:20px 24px;border-bottom:1px solid var(--border);background:#0b1220}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+}
+header{
+  padding:20px 24px;
+  border-bottom:1px solid var(--border);
+  background:#0b1220;
+}
+.top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+}
 h1{font-size:21px;margin:0}
-.sub{font-size:12px;color:var(--muted);margin-top:6px}
-.status{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
-.dot{height:9px;width:9px;border-radius:50%;background:var(--yellow);display:inline-block}
+.sub{font-size:12px;color:var(--muted);margin-top:7px}
+.status{font-size:13px;color:var(--muted)}
+.dot{
+  height:9px;width:9px;border-radius:50%;
+  background:#f6c85f;display:inline-block;margin-right:7px;
+}
 main{max-width:1500px;margin:auto;padding:20px}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
-.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px}
+.stats{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+}
+.card,.panel{
+  background:var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+}
+.card{padding:16px}
 .card small{color:var(--muted);font-size:12px}
-.number{font-size:25px;font-weight:700;margin-top:9px}
-.green{color:var(--green)} .red{color:var(--red)} .blue{color:var(--blue)}
-.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
-button,input{border:1px solid var(--border);border-radius:8px;padding:11px 14px;background:var(--panel);color:var(--text);font-size:13px}
+.number{font-size:25px;font-weight:bold;margin-top:9px}
+.green{color:var(--green)}
+.red{color:var(--red)}
+.blue{color:var(--blue)}
+.toolbar{
+  display:flex;gap:10px;flex-wrap:wrap;margin:18px 0;
+}
+button,input{
+  border:1px solid var(--border);
+  border-radius:8px;
+  padding:12px 14px;
+  background:var(--panel);
+  color:var(--text);
+  font-size:13px;
+}
 button{cursor:pointer}
-button.primary{background:#1768d4;border-color:#1768d4;color:white;font-weight:700}
+button.primary{
+  background:#1768d4;
+  border-color:#1768d4;
+  color:white;
+  font-weight:bold;
+}
 button:disabled{opacity:.5;cursor:not-allowed}
 input{flex:1;min-width:180px}
-.panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:14px}
-.panel-head{padding:15px 17px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.panel{overflow:hidden;margin-top:15px}
+.panel-head{
+  padding:15px 17px;
+  border-bottom:1px solid var(--border);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
 .panel-head strong{font-size:14px}
 .panel-head span{font-size:12px;color:var(--muted)}
 .table-wrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;min-width:900px}
-th,td{padding:13px 14px;text-align:left;border-bottom:1px solid var(--border);font-size:12px;white-space:nowrap}
-th{color:var(--muted);font-weight:600;background:var(--panel2)}
-td{color:var(--text)}
-tr:last-child td{border-bottom:0}
-.pill{padding:5px 9px;border-radius:20px;font-weight:700;font-size:11px;display:inline-block}
+th,td{
+  padding:13px 14px;
+  text-align:left;
+  border-bottom:1px solid var(--border);
+  font-size:12px;
+  white-space:nowrap;
+}
+th{color:var(--muted);background:var(--panel2)}
+.pill{
+  padding:5px 9px;
+  border-radius:20px;
+  font-weight:bold;
+  font-size:11px;
+  display:inline-block;
+}
 .buy{color:var(--green);background:#12382f}
 .sell{color:var(--red);background:#3b1d2a}
-.muted{color:var(--muted)}
 .empty{text-align:center;padding:35px;color:var(--muted)}
-.info{padding:14px 17px;color:var(--muted);font-size:12px;line-height:1.6}
-#errorBox{display:none;color:#ff8795;background:#351b27;border:1px solid #673044;padding:12px;border-radius:8px;margin:12px 0;font-size:12px}
-.footer{color:var(--muted);font-size:11px;text-align:center;padding:22px}
+.info{
+  padding:14px 17px;
+  color:var(--muted);
+  font-size:12px;
+  line-height:1.8;
+}
+#errorBox{
+  display:none;
+  color:#ff8795;
+  background:#351b27;
+  border:1px solid #673044;
+  padding:12px;
+  border-radius:8px;
+  margin:12px 0;
+  font-size:12px;
+}
+.footer{
+  color:var(--muted);
+  font-size:11px;
+  text-align:center;
+  padding:22px;
+}
 @media(max-width:700px){
- main{padding:12px}
- header{padding:16px}
- h1{font-size:17px}
- .stats{grid-template-columns:repeat(2,1fr);gap:8px}
- .card{padding:12px}
- .number{font-size:21px}
+  main{padding:12px}
+  header{padding:16px}
+  h1{font-size:18px}
+  .stats{grid-template-columns:repeat(2,1fr);gap:9px}
+  .card{padding:13px}
+  .number{font-size:22px}
 }
 </style>
 </head>
+
 <body>
+
 <header>
   <div class="top">
     <div>
       <h1>⚡ CoinDCX SMC Reversal Scanner</h1>
       <div class="sub">Futures · USDT Perpetual · 5 Minute Timeframe</div>
     </div>
-    <div class="status"><span class="dot" id="dot"></span><span id="serverStatus">Connecting...</span></div>
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="serverStatus">Connecting...</span>
+    </div>
   </div>
 </header>
 
 <main>
+
   <div class="stats">
-    <div class="card"><small>Total USDT Pairs</small><div class="number" id="totalPairs">--</div></div>
-    <div class="card"><small>Pairs Scanned</small><div class="number blue" id="scanned">--</div></div>
-    <div class="card"><small>BUY Signals</small><div class="number green" id="buyCount">0</div></div>
-    <div class="card"><small>SELL Signals</small><div class="number red" id="sellCount">0</div></div>
+    <div class="card">
+      <small>Total USDT Pairs</small>
+      <div class="number" id="totalPairs">--</div>
+    </div>
+    <div class="card">
+      <small>Pairs Scanned</small>
+      <div class="number blue" id="scanned">--</div>
+    </div>
+    <div class="card">
+      <small>BUY Signals</small>
+      <div class="number green" id="buyCount">0</div>
+    </div>
+    <div class="card">
+      <small>SELL Signals</small>
+      <div class="number red" id="sellCount">0</div>
+    </div>
   </div>
 
   <div class="toolbar">
     <button class="primary" id="scanBtn" onclick="runScan()">▶ Scan Now</button>
     <button id="soundBtn" onclick="toggleSound()">🔔 Sound: OFF</button>
-    <input id="search" type="search" placeholder="Search coin e.g. BTC_USDT" oninput="renderSignals()">
+    <input
+      id="search"
+      type="search"
+      placeholder="Search coin e.g. BTC_USDT"
+      oninput="renderSignals()"
+    >
   </div>
 
   <div id="errorBox"></div>
@@ -91,35 +200,54 @@ tr:last-child td{border-bottom:0}
       <strong>Live Scanner Results</strong>
       <span id="updated">Waiting for scan...</span>
     </div>
+
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th>PAIR</th><th>SIGNAL</th><th>ENTRY</th><th>STOP LOSS</th>
-            <th>TARGET</th><th>FVG LOW</th><th>FVG HIGH</th><th>TIME</th>
+            <th>PAIR</th>
+            <th>SIGNAL</th>
+            <th>ENTRY</th>
+            <th>STOP LOSS</th>
+            <th>TARGET</th>
+            <th>FVG LOW</th>
+            <th>FVG HIGH</th>
+            <th>TIME</th>
           </tr>
         </thead>
         <tbody id="signalsTable">
-          <tr><td colspan="8" class="empty">Scanner se data aane ka intezar hai...</td></tr>
+          <tr>
+            <td colspan="8" class="empty">Scan Now dabakar scanning shuru karein.</td>
+          </tr>
         </tbody>
       </table>
     </div>
+
     <div class="info">
-      Strategy: Trendline Break → Liquidity Sweep → CHoCH/BOS → Displacement → FVG Formation → FVG Retest + Rejection.
-      Signals are generated from closed 5-minute candles.
+      Strategy: Trendline Break → Liquidity Sweep → CHoCH → BOS
+      → FVG Formation → FVG Retest → Rejection Candle.
+      <br>
+      Signals closed 5-minute candles par based hain.
     </div>
   </section>
 
   <section class="panel">
-    <div class="panel-head"><strong>Scanner Status</strong><span id="scanStatus">Initializing</span></div>
+    <div class="panel-head">
+      <strong>Scanner Status</strong>
+      <span id="scanStatus">Ready</span>
+    </div>
     <div class="info">
-      <div>Last scan: <b id="lastScan">--</b></div>
-      <div>Server status: <b id="serverInfo">Checking...</b></div>
-      <div>Last scan errors: <b id="errors">--</b></div>
-      <div>Signal count: <b id="totalSignals">0</b></div>
+      Last scan: <b id="lastScan">--</b><br>
+      Server status: <b id="serverInfo">Checking...</b><br>
+      API errors: <b id="errors">--</b><br>
+      Total signals: <b id="totalSignals">0</b>
     </div>
   </section>
-  <div class="footer">CoinDCX SMC Scanner · Informational signals only · Always verify risk before trading.</div>
+
+  <div class="footer">
+    CoinDCX SMC Scanner · Informational signals only · Verify risk before trading.
+  </div>
+
 </main>
 
 <script>
@@ -130,171 +258,278 @@ let isScanning = false;
 
 const $ = id => document.getElementById(id);
 
-function showError(message) {
-  const box = $("errorBox");
-  box.style.display = "block";
-  box.textContent = message;
+async function api(url) {
+  const response = await fetch(url, {
+    method: "GET",
+    cache: "no-store",
+    headers: { "Accept": "application/json" }
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw new Error(data.error || "Server response: " + response.status);
+  }
+
+  return data;
 }
+
+function showError(message) {
+  $("errorBox").style.display = "block";
+  $("errorBox").textContent = message;
+}
+
 function clearError() {
   $("errorBox").style.display = "none";
   $("errorBox").textContent = "";
 }
+
 function fmt(value) {
-  if (value === null || value === undefined || value === "") return "--";
+  if (value === null || value === undefined || value === "") {
+    return "--";
+  }
+
   const n = Number(value);
-  return Number.isFinite(n) ? n.toLocaleString("en-US", {maximumFractionDigits: 8}) : String(value);
+
+  return Number.isFinite(n)
+    ? n.toLocaleString("en-US", { maximumFractionDigits: 8 })
+    : String(value);
 }
+
 function timeFmt(value) {
   if (!value) return "--";
+
   const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString();
+
+  return Number.isNaN(d.getTime())
+    ? String(value)
+    : d.toLocaleString();
 }
-async function api(url, options = {}) {
-  const response = await fetch(url, {
-    ...options,
-    headers: {"Content-Type":"application/json", ...(options.headers || {})}
-  });
-  if (!response.ok) throw new Error("Server response: " + response.status);
-  return response.json();
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  }[c]));
 }
+
 function signalKey(s) {
-  return [s.pair, s.signal, s.entry, s.stopLoss, s.target].join("|");
+  return [
+    s.pair,
+    s.signal,
+    s.entry,
+    s.stopLoss,
+    s.target,
+    s.candleTime
+  ].join("|");
 }
-function notifyNewSignals(signals) {
+
+function playSound() {
   if (!soundEnabled) return;
-  const fresh = signals.filter(s => !previousSignalKeys.has(signalKey(s)));
-  if (fresh.length && typeof AudioContext !== "undefined") {
-    try {
-      const ctx = new AudioContext();
-      const oscillator = ctx.createOscillator();
-      const gain = ctx.createGain();
-      oscillator.connect(gain);
-      gain.connect(ctx.destination);
-      oscillator.frequency.value = 850;
-      gain.gain.value = 0.12;
-      oscillator.start();
-      oscillator.stop(ctx.currentTime + 0.25);
-    } catch(e) {}
-  }
+
+  try {
+    const ctx = new AudioContext();
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    oscillator.connect(gain);
+    gain.connect(ctx.destination);
+
+    oscillator.frequency.value = 850;
+    gain.gain.value = 0.12;
+
+    oscillator.start();
+    oscillator.stop(ctx.currentTime + 0.25);
+  } catch (e) {}
 }
+
 function renderSignals() {
   const query = $("search").value.trim().toUpperCase();
-  const filtered = allSignals.filter(s => String(s.pair || "").toUpperCase().includes(query));
+
+  const filtered = allSignals.filter(s =>
+    String(s.pair || "").toUpperCase().includes(query)
+  );
+
   const body = $("signalsTable");
 
   if (!filtered.length) {
-    body.innerHTML = `<tr><td colspan="8" class="empty">${allSignals.length ? "Search se matching pair nahi mila." : "Abhi koi confirmed signal nahi mila."}</td></tr>`;
+    body.innerHTML = `
+      <tr>
+        <td colspan="8" class="empty">
+          ${allSignals.length
+            ? "Matching coin nahi mila."
+            : "Abhi koi confirmed signal nahi mila."}
+        </td>
+      </tr>`;
     return;
   }
 
   body.innerHTML = filtered.map(s => {
-    const side = String(s.signal || s.direction || "").toUpperCase();
-    const isBuy = side.includes("BUY") || side.includes("LONG");
-    return `<tr>
-      <td><b>${escapeHtml(s.pair || "--")}</b></td>
-      <td><span class="pill ${isBuy ? "buy" : "sell"}">${escapeHtml(side || "--")}</span></td>
-      <td>${fmt(s.entry)}</td>
-      <td class="red">${fmt(s.stopLoss ?? s.stop_loss)}</td>
-      <td class="green">${fmt(s.target)}</td>
-      <td>${fmt(s.fvgLow ?? s.fvg_low)}</td>
-      <td>${fmt(s.fvgHigh ?? s.fvg_high)}</td>
-      <td>${timeFmt(s.time || s.timestamp || s.createdAt)}</td>
-    </tr>`;
+    const side = String(s.signal || "").toUpperCase();
+    const isBuy = side === "BUY";
+
+    return `
+      <tr>
+        <td><b>${escapeHtml(s.pair || "--")}</b></td>
+        <td>
+          <span class="pill ${isBuy ? "buy" : "sell"}">
+            ${escapeHtml(side)}
+          </span>
+        </td>
+        <td>${fmt(s.entry)}</td>
+        <td class="red">${fmt(s.stopLoss)}</td>
+        <td class="green">${fmt(s.target)}</td>
+        <td>${fmt(s.fvgLow)}</td>
+        <td>${fmt(s.fvgHigh)}</td>
+        <td>${timeFmt(s.time || s.candleTime)}</td>
+      </tr>`;
   }).join("");
 }
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, c => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
-  }[c]));
+
+function updateScanData(data) {
+  if (!data || !Array.isArray(data.signals)) return;
+
+  const signals = data.signals;
+
+  const newKeys = new Set(signals.map(signalKey));
+
+  const hasNewSignal = signals.some(s =>
+    !previousSignalKeys.has(signalKey(s))
+  );
+
+  if (previousSignalKeys.size && hasNewSignal) {
+    playSound();
+  }
+
+  previousSignalKeys = newKeys;
+  allSignals = signals;
+
+  $("totalPairs").textContent = data.totalPairs ?? "--";
+  $("scanned").textContent = data.scannedPairs ?? "--";
+
+  $("buyCount").textContent =
+    data.buySignals ?? signals.filter(s => s.signal === "BUY").length;
+
+  $("sellCount").textContent =
+    data.sellSignals ?? signals.filter(s => s.signal === "SELL").length;
+
+  $("errors").textContent = data.errors ?? 0;
+  $("totalSignals").textContent = signals.length;
+
+  $("updated").textContent =
+    "Updated: " + timeFmt(data.updatedAt);
+
+  $("lastScan").textContent = timeFmt(data.updatedAt);
+
+  renderSignals();
 }
+
 async function loadHealth() {
   try {
     const data = await api("/api/health");
+
     $("dot").style.background = "#20d69a";
     $("serverStatus").textContent = "SERVER ONLINE";
-    $("serverInfo").textContent = `${data.exchange || "CoinDCX"} · ${data.timeframe || "5m"}`;
-  } catch(e) {
+
+    $("serverInfo").textContent =
+      (data.exchange || "CoinDCX") + " · " + (data.timeframe || "5m");
+
+  } catch (error) {
     $("dot").style.background = "#ff5c75";
     $("serverStatus").textContent = "SERVER OFFLINE";
     $("serverInfo").textContent = "Connection failed";
-    showError("Server se connection nahi ho pa raha. Render deployment aur server logs check karein.");
   }
 }
+
 async function loadInstruments() {
   try {
     const data = await api("/api/instruments");
-    $("totalPairs").textContent = data.total ?? (data.instruments || []).length;
-  } catch(e) {
+    $("totalPairs").textContent = data.total ?? "--";
+  } catch (error) {
     $("totalPairs").textContent = "--";
   }
 }
-function updateScanData(data) {
-  if (!data) return;
-  const signals = Array.isArray(data.signals) ? data.signals : [];
-  notifyNewSignals(signals);
-  previousSignalKeys = new Set(signals.map(signalKey));
-  allSignals = signals;
 
-  $("totalPairs").textContent = data.totalPairs ?? $("totalPairs").textContent;
-  $("scanned").textContent = data.scannedPairs ?? "--";
-  $("buyCount").textContent = data.buySignals ?? signals.filter(s => String(s.signal).toUpperCase().includes("BUY")).length;
-  $("sellCount").textContent = data.sellSignals ?? signals.filter(s => String(s.signal).toUpperCase().includes("SELL")).length;
-  $("totalSignals").textContent = signals.length;
-  $("errors").textContent = data.errors ?? 0;
-  $("updated").textContent = "Updated: " + timeFmt(data.updatedAt || Date.now());
-  $("lastScan").textContent = timeFmt(data.updatedAt || Date.now());
-  $("scanStatus").textContent = "Scan completed";
-  renderSignals();
-}
 async function loadStatus() {
   try {
     const data = await api("/api/status");
-    if (data.lastResult) updateScanData(data.lastResult);
-    if (data.running) $("scanStatus").textContent = "Scan running...";
-  } catch(e) {}
+
+    if (data.lastResult && Array.isArray(data.lastResult.signals)) {
+      updateScanData(data.lastResult);
+    }
+
+    if (data.running) {
+      $("scanStatus").textContent = "Scan running...";
+    }
+  } catch (error) {
+    console.log("Status:", error.message);
+  }
 }
+
+// IMPORTANT: SERVER ROUTE IS GET /api/scan
 async function runScan() {
   if (isScanning) return;
+
   isScanning = true;
+
   const btn = $("scanBtn");
+
   btn.disabled = true;
   btn.textContent = "⏳ Scanning...";
-  $("scanStatus").textContent = "Scan running...";
+  $("scanStatus").textContent = "Scanning all USDT pairs...";
   clearError();
+
   try {
-    const data = await api("/api/scan", {method:"POST", body:JSON.stringify({})});
+    const data = await api("/api/scan");
+
     updateScanData(data);
-    $("scanStatus").textContent = data.message || "Scan completed";
-  } catch(e) {
-    showError("Scan request failed: " + e.message);
+
+    $("scanStatus").textContent =
+      "Completed · " + (data.scannedPairs || 0) + " pairs scanned";
+
+  } catch (error) {
+    showError("Scan failed: " + error.message);
     $("scanStatus").textContent = "Scan failed";
+
   } finally {
     isScanning = false;
     btn.disabled = false;
     btn.textContent = "▶ Scan Now";
   }
 }
+
 function toggleSound() {
   soundEnabled = !soundEnabled;
-  $("soundBtn").textContent = soundEnabled ? "🔔 Sound: ON" : "🔔 Sound: OFF";
+
+  $("soundBtn").textContent = soundEnabled
+    ? "🔔 Sound: ON"
+    : "🔔 Sound: OFF";
+
   if (soundEnabled) {
     try {
       const ctx = new AudioContext();
       ctx.resume();
+
       const oscillator = ctx.createOscillator();
       oscillator.connect(ctx.destination);
       oscillator.start();
       oscillator.stop(ctx.currentTime + 0.08);
-    } catch(e) {}
+    } catch (e) {}
   }
 }
-async function refresh() {
+
+async function refreshDashboard() {
   await loadHealth();
   await loadInstruments();
   await loadStatus();
 }
-refresh();
-setInterval(refresh, 10000);
+
+refreshDashboard();
+setInterval(refreshDashboard, 15000);
 </script>
+
 </body>
 </html>
