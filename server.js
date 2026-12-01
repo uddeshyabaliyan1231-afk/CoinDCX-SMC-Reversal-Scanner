@@ -16,8 +16,8 @@ let lastScanTime = 0;
 
 async function apiRequest(url) {
   const response = await fetch(url, {
-    headers: { "Accept": "application/json" },
-    signal: AbortSignal.timeout(15000)
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(20000)
   });
 
   if (!response.ok) {
@@ -27,7 +27,7 @@ async function apiRequest(url) {
   return response.json();
 }
 
-// GET ALL ACTIVE USDT FUTURES INSTRUMENTS
+// ACTIVE USDT FUTURES INSTRUMENTS
 async function getInstruments() {
   const url =
     API +
@@ -39,29 +39,21 @@ async function getInstruments() {
     throw new Error("Invalid active instruments response");
   }
 
-  return data.filter(item => {
-    if (typeof item !== "string") {
-      return (
-        item &&
-        item.pair &&
-        (!item.status || item.status === "active")
-      );
-    }
-    return true;
-  }).map(item => {
-    return typeof item === "string" ? item : item.pair;
-  });
+  return data
+    .filter(item => {
+      if (typeof item === "string") return true;
+      return item && item.pair &&
+        (!item.status || item.status === "active");
+    })
+    .map(item => typeof item === "string" ? item : item.pair);
 }
 
-// GET 5 MINUTE FUTURES CANDLES
+// 5-MINUTE FUTURES CANDLES
 async function getCandles(pair) {
   const now = Math.floor(Date.now() / 1000);
-
   const from = now - (5 * 60 * 220);
 
-  const url = new URL(
-    PUBLIC_API + "/market_data/candlesticks"
-  );
+  const url = new URL(PUBLIC_API + "/market_data/candlesticks");
 
   url.searchParams.set("pair", pair);
   url.searchParams.set("from", String(from));
@@ -71,22 +63,25 @@ async function getCandles(pair) {
 
   const response = await apiRequest(url.toString());
 
-  const rows = response.data || [];
+  if (response.s && response.s !== "ok") {
+    throw new Error("Candle API returned " + response.s);
+  }
 
-  return rows.map(x => ({
-    time: Number(x.time),
-    open: Number(x.open),
-    high: Number(x.high),
-    low: Number(x.low),
-    close: Number(x.close),
-    volume: Number(x.volume || 0)
-  }))
-  .filter(x =>
-    x.close > 0 &&
-    Number.isFinite(x.close) &&
-    x.time + 300000 <= Date.now()
-  )
-  .sort((a, b) => a.time - b.time);
+  return (response.data || [])
+    .map(x => ({
+      time: Number(x.time),
+      open: Number(x.open),
+      high: Number(x.high),
+      low: Number(x.low),
+      close: Number(x.close),
+      volume: Number(x.volume || 0)
+    }))
+    .filter(x =>
+      x.close > 0 &&
+      Number.isFinite(x.close) &&
+      x.time + 300000 <= Date.now()
+    )
+    .sort((a, b) => a.time - b.time);
 }
 
 // PIVOT DETECTION
@@ -103,20 +98,16 @@ function getPivots(candles, type) {
     for (let j = i - 3; j <= i + 3; j++) {
       if (j === i) continue;
 
-      if (
-        type === "HIGH" &&
-        candles[j].high >= value
-      ) valid = false;
+      if (type === "HIGH" && candles[j].high >= value) {
+        valid = false;
+      }
 
-      if (
-        type === "LOW" &&
-        candles[j].low <= value
-      ) valid = false;
+      if (type === "LOW" && candles[j].low <= value) {
+        valid = false;
+      }
     }
 
-    if (valid) {
-      points.push({ index: i, price: value });
-    }
+    if (valid) points.push({ index: i, price: value });
   }
 
   return points;
@@ -124,8 +115,9 @@ function getPivots(candles, type) {
 
 // EMA
 function calculateEMA(values, period) {
-  const multiplier = 2 / (period + 1);
+  if (!values.length) return 0;
 
+  const multiplier = 2 / (period + 1);
   let result = values[0];
 
   for (let i = 1; i < values.length; i++) {
@@ -154,20 +146,13 @@ function analyzeSMC(candles) {
   const highs = getPivots(candles, "HIGH");
   const lows = getPivots(candles, "LOW");
 
-  if (highs.length < 4 || lows.length < 4) {
-    return null;
-  }
+  if (highs.length < 4 || lows.length < 4) return null;
 
   const lastIndex = candles.length - 1;
   const last = candles[lastIndex];
 
-  const previousHighs = highs.filter(
-    x => x.index < lastIndex
-  );
-
-  const previousLows = lows.filter(
-    x => x.index < lastIndex
-  );
+  const previousHighs = highs.filter(x => x.index < lastIndex);
+  const previousLows = lows.filter(x => x.index < lastIndex);
 
   const h1 = previousHighs.at(-2);
   const h2 = previousHighs.at(-1);
@@ -184,28 +169,20 @@ function analyzeSMC(candles) {
     h2.price < h1.price &&
     l2.price < l1.price;
 
-  if (!bullishTrend && !bearishTrend) {
-    return null;
-  }
+  if (!bullishTrend && !bearishTrend) return null;
 
   const direction = bullishTrend ? "SELL" : "BUY";
 
   const closes = candles.map(x => x.close);
-
-  const ema20 = calculateEMA(
-    closes.slice(-80), 20
-  );
-
-  const ema50 = calculateEMA(
-    closes.slice(-100), 50
-  );
+  const ema20 = calculateEMA(closes.slice(-80), 20);
+  const ema50 = calculateEMA(closes.slice(-100), 50);
 
   // 1. TRENDLINE BREAK
   const trendlineBreak = direction === "SELL"
-    ? last.close < trendlineValue(l1, l2, lastIndex)
-      && last.close < ema20
-    : last.close > trendlineValue(h1, h2, lastIndex)
-      && last.close > ema20;
+    ? last.close < trendlineValue(l1, l2, lastIndex) &&
+      last.close < ema20
+    : last.close > trendlineValue(h1, h2, lastIndex) &&
+      last.close > ema20;
 
   if (!trendlineBreak) return null;
 
@@ -229,11 +206,7 @@ function analyzeSMC(candles) {
 
   let chochIndex = -1;
 
-  for (
-    let i = sweepIndex + 1;
-    i < lastIndex - 2;
-    i++
-  ) {
+  for (let i = sweepIndex + 1; i < lastIndex - 2; i++) {
     if (
       direction === "SELL"
         ? candles[i].close < protectedLevel
@@ -249,15 +222,8 @@ function analyzeSMC(candles) {
   // 4. BOS AFTER CHoCH
   let bosIndex = -1;
 
-  for (
-    let i = chochIndex + 1;
-    i < lastIndex - 1;
-    i++
-  ) {
-    const previous = candles.slice(
-      Math.max(0, i - 5), i
-    );
-
+  for (let i = chochIndex + 1; i < lastIndex - 1; i++) {
+    const previous = candles.slice(Math.max(0, i - 5), i);
     if (!previous.length) continue;
 
     const reference = direction === "SELL"
@@ -279,39 +245,35 @@ function analyzeSMC(candles) {
   // 5. FVG AFTER BOS
   let fvg = null;
 
-  for (
-    let i = bosIndex + 2;
-    i < lastIndex;
-    i++
-  ) {
+  for (let i = bosIndex + 2; i < lastIndex; i++) {
     const first = candles[i - 2];
     const middle = candles[i - 1];
     const third = candles[i];
 
-    if (direction === "SELL") {
-      if (
-        first.low > third.high &&
-        middle.close < middle.open
-      ) {
-        fvg = {
-          low: third.high,
-          high: first.low,
-          index: i
-        };
-        break;
-      }
-    } else {
-      if (
-        first.high < third.low &&
-        middle.close > middle.open
-      ) {
-        fvg = {
-          low: first.high,
-          high: third.low,
-          index: i
-        };
-        break;
-      }
+    if (
+      direction === "SELL" &&
+      first.low > third.high &&
+      middle.close < middle.open
+    ) {
+      fvg = {
+        low: third.high,
+        high: first.low,
+        index: i
+      };
+      break;
+    }
+
+    if (
+      direction === "BUY" &&
+      first.high < third.low &&
+      middle.close > middle.open
+    ) {
+      fvg = {
+        low: first.high,
+        high: third.low,
+        index: i
+      };
+      break;
     }
   }
 
@@ -320,16 +282,12 @@ function analyzeSMC(candles) {
   // 6. FVG RETEST
   const retested = candles
     .slice(fvg.index + 1, lastIndex + 1)
-    .some(c =>
-      c.low <= fvg.high &&
-      c.high >= fvg.low
-    );
+    .some(c => c.low <= fvg.high && c.high >= fvg.low);
 
   if (!retested) return null;
 
   // 7. REJECTION CANDLE
   const range = last.high - last.low;
-
   if (range <= 0) return null;
 
   const rejection = direction === "SELL"
@@ -349,10 +307,7 @@ function analyzeSMC(candles) {
     volumeBars.reduce((sum, c) => sum + c.volume, 0) /
     Math.max(volumeBars.length, 1);
 
-  if (
-    averageVolume > 0 &&
-    last.volume < averageVolume * 0.80
-  ) {
+  if (averageVolume > 0 && last.volume < averageVolume * 0.80) {
     return null;
   }
 
@@ -364,7 +319,6 @@ function analyzeSMC(candles) {
     : Math.min(last.low, fvg.low);
 
   const risk = Math.abs(entry - stopLoss);
-
   if (risk <= 0) return null;
 
   const target = direction === "SELL"
@@ -384,11 +338,12 @@ function analyzeSMC(candles) {
       : "SELL SIDE SWEEP",
     rejection: true,
     volumeConfirmed: true,
+    time: new Date(last.time).toISOString(),
     candleTime: last.time
   };
 }
 
-// CONTROLLED CONCURRENT SCANNING
+// SCAN ALL PAIRS
 async function scanAll() {
   if (scanRunning) {
     throw new Error("Scan already running");
@@ -400,9 +355,7 @@ async function scanAll() {
     const instruments = await getInstruments();
 
     if (!instruments.length) {
-      throw new Error(
-        "No active CoinDCX USDT futures instruments found"
-      );
+      throw new Error("No active USDT futures instruments found");
     }
 
     const signals = [];
@@ -416,17 +369,14 @@ async function scanAll() {
 
         try {
           const candles = await getCandles(pair);
-
           const result = analyzeSMC(candles);
 
           if (result) {
-            signals.push({
-              pair,
-              ...result
-            });
+            signals.push({ pair, ...result });
           }
         } catch (error) {
           errors++;
+          console.error("Pair scan error:", pair, error.message);
         }
 
         completed++;
@@ -437,28 +387,29 @@ async function scanAll() {
       Array.from({ length: 5 }, () => worker())
     );
 
-    return {
+    const result = {
       exchange: "CoinDCX Futures",
       timeframe: "5m",
       totalPairs: instruments.length,
       scannedPairs: completed,
       errors,
-      buySignals: signals.filter(
-        x => x.signal === "BUY"
-      ).length,
-      sellSignals: signals.filter(
-        x => x.signal === "SELL"
-      ).length,
+      buySignals: signals.filter(x => x.signal === "BUY").length,
+      sellSignals: signals.filter(x => x.signal === "SELL").length,
       signals,
       updatedAt: new Date().toISOString()
     };
+
+    lastScan = result;
+    lastScanTime = Date.now();
+
+    return result;
 
   } finally {
     scanRunning = false;
   }
 }
 
-// API ROUTES
+// HEALTH
 app.get("/api/health", (req, res) => {
   res.json({
     status: "ONLINE",
@@ -467,6 +418,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// INSTRUMENTS
 app.get("/api/instruments", async (req, res) => {
   try {
     const instruments = await getInstruments();
@@ -476,49 +428,63 @@ app.get("/api/instruments", async (req, res) => {
       instruments
     });
   } catch (error) {
-    res.status(502).json({
-      error: error.message
-    });
+    res.status(502).json({ error: error.message });
   }
 });
 
-app.get("/api/scan", async (req, res) => {
+// MANUAL SCAN: FRONTEND SENDS POST
+app.post("/api/scan", async (req, res) => {
+  if (scanRunning) {
+    return res.status(409).json({
+      error: "Scan already running"
+    });
+  }
+
   try {
-    if (
-      lastScan &&
-      Date.now() - lastScanTime < 20000
-    ) {
+    const result = await scanAll();
+    res.json(result);
+  } catch (error) {
+    console.error("Scan failed:", error);
+    res.status(502).json({ error: error.message });
+  }
+});
+
+// OPTIONAL GET SCAN SUPPORT
+app.get("/api/scan", async (req, res) => {
+  if (scanRunning) {
+    return res.status(409).json({
+      error: "Scan already running"
+    });
+  }
+
+  try {
+    if (lastScan && Date.now() - lastScanTime < 20000) {
       return res.json(lastScan);
     }
 
     const result = await scanAll();
-
-    lastScan = result;
-    lastScanTime = Date.now();
-
     res.json(result);
-
   } catch (error) {
-    res.status(502).json({
-      error: error.message
-    });
+    console.error("Scan failed:", error);
+    res.status(502).json({ error: error.message });
   }
 });
 
+// STATUS: RETURN FULL LAST RESULT OBJECT
 app.get("/api/status", (req, res) => {
   res.json({
     running: scanRunning,
     lastUpdated: lastScanTime,
     lastResult: lastScan
-      ? lastScan.scannedPairs
-      : 0
   });
 });
 
+// HOME PAGE
 app.get("/", (req, res) => {
   res.sendFile(__dirname + "/index.html");
 });
 
+// SERVER
 app.listen(PORT, "0.0.0.0", () => {
   console.log(
     "CoinDCX SMC Reversal Scanner running on port " + PORT
